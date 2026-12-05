@@ -5,6 +5,7 @@ using UnityEngine;
 //static message board between gameplay and UI
 //gameplay calls UIEvents.RaiseSomething(...), UI scripts subscribe to UIEvents.OnSomething
 //party slots use the same index as CharacterSwapManager's teamCharacters array (0-3)
+//enemy events pass the enemy's ROOT transform (the object that has HealthSystem on it)
 
 //Foresight tell colors from the Dodge / Parry / Foresight page
 public enum AttackTell
@@ -64,6 +65,14 @@ public static class UIEvents
     public static event Action<Vector3, Reaction> OnReactionTriggered;
     public static void RaiseReactionTriggered(Vector3 position, Reaction reaction) => OnReactionTriggered?.Invoke(position, reaction);
 
+    //(worldPosition, text) short callouts like "PARRY" or "PERFECT DODGE"
+    public static event Action<Vector3, string> OnCombatCallout;
+    public static void RaiseCombatCallout(Vector3 position, string text) => OnCombatCallout?.Invoke(position, text);
+
+    //(isActive) Foresight slow-mo started (true) or ended (false)
+    public static event Action<bool> OnForesightChanged;
+    public static void RaiseForesightChanged(bool isActive) => OnForesightChanged?.Invoke(isActive);
+
     //(enemy, element) element icon above an enemy, Element.None clears it
     public static event Action<Transform, Element> OnEnemyElementChanged;
     public static void RaiseEnemyElementChanged(Transform enemy, Element element) => OnEnemyElementChanged?.Invoke(enemy, element);
@@ -79,6 +88,24 @@ public static class UIEvents
     //(enemy, tell) yellow / red / blue flash before an attack
     public static event Action<Transform, AttackTell> OnAttackTell;
     public static void RaiseAttackTell(Transform enemy, AttackTell tell) => OnAttackTell?.Invoke(enemy, tell);
+
+    //========== ARENA FLOW ==========
+
+    //(wave, totalWaves) a new wave of enemies started
+    public static event Action<int, int> OnWaveStarted;
+    public static void RaiseWaveStarted(int wave, int totalWaves) => OnWaveStarted?.Invoke(wave, totalWaves);
+
+    //(count) enemies left alive in the current wave
+    public static event Action<int> OnEnemiesRemainingChanged;
+    public static void RaiseEnemiesRemainingChanged(int count) => OnEnemiesRemainingChanged?.Invoke(count);
+
+    //(displayName, boss) the arena boss spawned; boss is its root transform (has HealthSystem)
+    public static event Action<string, Transform> OnBossSpawned;
+    public static void RaiseBossSpawned(string displayName, Transform boss) => OnBossSpawned?.Invoke(displayName, boss);
+
+    //(playerWon) true = arena cleared, false = party wiped
+    public static event Action<bool> OnGameOver;
+    public static void RaiseGameOver(bool playerWon) => OnGameOver?.Invoke(playerWon);
 
     //========== SAFETY ==========
 
@@ -98,9 +125,15 @@ public static class UIEvents
         OnUltimateUsed = null;
         OnDamageDealt = null;
         OnReactionTriggered = null;
+        OnCombatCallout = null;
+        OnForesightChanged = null;
         OnEnemyElementChanged = null;
         OnStunChanged = null;
         OnStunBreak = null;
         OnAttackTell = null;
+        OnWaveStarted = null;
+        OnEnemiesRemainingChanged = null;
+        OnBossSpawned = null;
+        OnGameOver = null;
     }
 }
