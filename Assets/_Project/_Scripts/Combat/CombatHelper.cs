@@ -13,8 +13,8 @@ public static class CombatHelper
     public const float CritMultiplier = 1.5f;
     public const float ReactionMultiplier = 1.5f;
 
-    //element currently sitting on each enemy (key = the enemy's HealthSystem instance id)
-    private static readonly Dictionary<int, Element> appliedElements = new Dictionary<int, Element>();
+    //element currently sitting on each enemy (key = the enemy's HealthSystem)
+    private static readonly Dictionary<HealthSystem, Element> appliedElements = new Dictionary<HealthSystem, Element>();
 
     //wipe leftovers between play sessions (same reason as UIEvents.ResetAll)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -123,7 +123,8 @@ public static class CombatHelper
         //physical hits don't apply or trigger elements
         if (incoming == Element.None || incoming == Element.Physical) return Reaction.None;
 
-        int id = target.GetInstanceID();
+        //the HealthSystem itself is the key (GetInstanceID is an error in Unity 6.6)
+        HealthSystem id = target;
         if (appliedElements.TryGetValue(id, out Element existing) && existing != incoming)
         {
             Reaction reaction = ElementReactions.GetReaction(existing, incoming);
