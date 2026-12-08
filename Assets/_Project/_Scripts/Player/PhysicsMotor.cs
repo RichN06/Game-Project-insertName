@@ -181,6 +181,11 @@ public class PhysicsMotor : MonoBehaviour
         }
     }
 
+    public void RefreshAnimator()
+    {
+        animator = GetComponentInChildren<Animator>();
+    }
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.cyan;
