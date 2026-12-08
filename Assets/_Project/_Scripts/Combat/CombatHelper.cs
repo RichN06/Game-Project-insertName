@@ -13,8 +13,8 @@ public static class CombatHelper
     public const float CritMultiplier = 1.5f;
     public const float ReactionMultiplier = 1.5f;
 
-    //element currently sitting on each enemy (key = the enemy's HealthSystem instance id)
-    private static readonly Dictionary<int, Element> appliedElements = new Dictionary<int, Element>();
+    //element currently sitting on each enemy (key = the enemy's HealthSystem)
+    private static readonly Dictionary<HealthSystem, Element> appliedElements = new Dictionary<HealthSystem, Element>();
 
     //wipe leftovers between play sessions (same reason as UIEvents.ResetAll)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -80,16 +80,46 @@ public static class CombatHelper
     public static float Hit(HealthSystem target, float damage, Element element, Vector3 attackerPosition)
     {
         if (target == null) return 0f;
-
         Vector3 popupPosition = target.transform.position + Vector3.up * 2f;
+        ElementalStatusController elemCtrl = target.GetComponent<ElementalStatusController>();
+        bool handledByScopedController = elemCtrl != null && ScopedElementalRules.IsScopedElement(element);
 
-        //elemental reaction: a different element already on the enemy + this element = reaction
-        Reaction reaction = TryReact(target, element);
-        if (reaction != Reaction.None)
+        if (handledByScopedController)
         {
-            damage *= ReactionMultiplier;
-            UIEvents.RaiseReactionTriggered(popupPosition, reaction);
-            ApplyReactionEffect(target, reaction);
+            ElementalReactionResult elemRes = elemCtrl.ApplyElementalHit(element, damage, attackerAtk: damage);
+            damage = elemRes.finalHitDamage;
+
+            if (elemRes.reaction != Reaction.None)
+            {
+                UIEvents.RaiseReactionTriggered(popupPosition, elemRes.reaction);
+            }
+
+            UIEvents.RaiseEnemyElementChanged(target.transform, elemCtrl.CurrentAuraElement);
+            EnemyStatusEffects status = EnemyStatusEffects.For(target);
+
+            if (status != null)
+            {
+                if (elemCtrl.IsFrozen()) status.Stagger(2f);
+                foreach (var active in elemCtrl.ActiveStatuses)
+                {
+                    if (active.moveSpeedSlowPercent > 0f)
+                    {
+                        float factor = Mathf.Clamp01(1f - active.moveSpeedSlowPercent / 100f);
+                        status.Slow(factor, Mathf.Max(0.25f, active.remainingDuration));
+                    }
+                }
+            }
+        }
+        else
+        {
+            //fallback for non-scoped elements or targets without ElementalStatusController
+            Reaction reaction = TryReact(target, element);
+            if (reaction != Reaction.None)
+            {
+                damage *= ReactionMultiplier;
+                UIEvents.RaiseReactionTriggered(popupPosition, reaction);
+                ApplyReactionEffect(target, reaction);
+            }
         }
 
         bool isCrit = Random.value < CritChance;
@@ -97,6 +127,15 @@ public static class CombatHelper
 
         Vector3 hitDirection = target.transform.position - attackerPosition;
         hitDirection.y = 0f;
+
+        //apply stun buildup and modify damage if the target has a stun meter
+        EnemyStunMeter stunMeter = target.GetComponent<EnemyStunMeter>();
+        if (stunMeter != null && stunMeter.HasStunMeter)
+        {
+            float baseStunImpact = element == Element.Physical ? 10f : 14f;
+            stunMeter.ApplyStunBuildup(baseStunImpact, stunabilityBonusPercent: 0f);
+            damage = stunMeter.ModifyIncomingDamage(damage);
+        }
         target.TakeDamage(damage, hitDirection.normalized);
 
         UIEvents.RaiseDamageDealt(popupPosition, damage, element, isCrit);
@@ -123,7 +162,8 @@ public static class CombatHelper
         //physical hits don't apply or trigger elements
         if (incoming == Element.None || incoming == Element.Physical) return Reaction.None;
 
-        int id = target.GetInstanceID();
+        //the HealthSystem itself is the key (GetInstanceID is an error in Unity 6.6)
+        HealthSystem id = target;
         if (appliedElements.TryGetValue(id, out Element existing) && existing != incoming)
         {
             Reaction reaction = ElementReactions.GetReaction(existing, incoming);
