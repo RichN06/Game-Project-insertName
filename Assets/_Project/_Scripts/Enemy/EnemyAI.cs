@@ -6,6 +6,7 @@ public class EnemyAI : MonoBehaviour
 {
     [Header("Movement Tweaks")]
     [SerializeField] private float chaseSpeed = 3.5f;
+    [SerializeField] private float detectionRange = 10f;
     [SerializeField] private float attackRange = 1.5f;
 
     [Header("Movement Tweaks")]
@@ -34,44 +35,55 @@ public class EnemyAI : MonoBehaviour
 
     void Update()
     {
-        // Optimization: Scanning 5 times a second saves massive performance.
-        if (Time.time >= nextScanTime)
+        if (!agent.isOnNavMesh) return;
+
+// Stop moving if there is no active player
+        if (activeTarget == null)
         {
-            nextScanTime = Time.time + targetScanCooldown;
-            FindActivePlayerTarget();
+            agent.isStopped = true;
+            animator.SetFloat("Speed", 0f);
+            return;
         }
 
-        if (activeTarget == null || !agent.isOnNavMesh) return;
+// Calculate horizontal distance to the player
+        Vector3 difference = activeTarget.position - transform.position;
+        difference.y = 0f;
 
-        // Drive path calculations toward the active hero target position parameters [1]
-        agent.SetDestination(activeTarget.position);
+        float distanceToTarget = difference.magnitude;
 
-        // Calculate horizontal distance (ignoring height differences)
-        float distanceToTarget = Vector3.Distance(transform.position, activeTarget.position);
-
-        if (distanceToTarget <= attackRange)
+// Player is outside detection range
+        if (distanceToTarget > detectionRange)
         {
-            // Close enough to engage: stop moving and attack
             agent.isStopped = true;
-            
-            // Check cooldown before attack
+            animator.SetFloat("Speed", 0f);
+        }
+
+// Player is within attack range
+        else if (distanceToTarget <= attackRange)
+        {
+            agent.isStopped = true;
+            animator.SetFloat("Speed", 0f);
+
+            // Face the player before attacking
+            if (difference.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.LookRotation(difference);
+            }
+
+            // Check attack cooldown
             if (Time.time >= nextAttackTime)
             {
                 ExecuteEnemyAttack();
             }
         }
+
+// Player is within detection range
         else
         {
-            // Too far: resume chasing
             agent.isStopped = false;
-        }
+            agent.SetDestination(activeTarget.position);
 
-        // Update animation parameters based on movement state
-        if (animator != null)
-        {
-            // If the agent has remaining path distance and isn't stopped, play run animation
-            bool isMoving = agent.remainingDistance > agent.stoppingDistance && !agent.isStopped;
-            animator.SetFloat("Speed", isMoving ? 1f : 0f);
+            animator.SetFloat("Speed", 1f);
         }
     }
 
