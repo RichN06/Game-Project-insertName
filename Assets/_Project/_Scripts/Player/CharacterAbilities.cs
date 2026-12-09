@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 //CharacterAbilities.cs
 //Skill (E) and Ultimate (Q) for one playable character, plus their energy
 //pick the character's kit in the Inspector; cooldowns, charges and energy cost come from their CharacterUIData
+//goes on the character itself: the player root (old scenes) OR each model child under PlayerRoot (Prototype)
 //
 //simplified versions of the design doc kits (fits the deadline, keeps the feel):
 //Ember  E Cinder Step: dash forward, Heat damage to everything in the path
@@ -16,7 +17,6 @@ using UnityEngine.InputSystem;
 //       Q Torrential Execution: leap and slam, big Water AoE + long stagger
 //Blitz  E Kinetic Surge: Electric dash strike; every enemy hit charges the WHOLE party's energy
 //       Q Unstable Overcharge: Electric field for 12s, damage every second, on-field character inside gets +25% damage and +15% speed
-[RequireComponent(typeof(PlayerCombat))]
 public class CharacterAbilities : MonoBehaviour
 {
     public enum Kit { Ember, Cehlya, Zurina, Blitz }
@@ -66,7 +66,7 @@ public class CharacterAbilities : MonoBehaviour
 
     private void Awake()
     {
-        combat = GetComponent<PlayerCombat>();
+        combat = GetComponentInParent<PlayerCombat>();   //on this object or the PlayerRoot above it
         skillCharges = MaxSkillCharges;
         all.Add(this);
 
@@ -172,6 +172,9 @@ public class CharacterAbilities : MonoBehaviour
         }
     }
 
+    //the object that actually moves (PlayerRoot or this character)
+    private Transform Root => combat != null ? combat.transform : transform;
+
     //---------- skills ----------
 
     //Ember / Blitz E: dash forward and hit everything along the way
@@ -180,10 +183,10 @@ public class CharacterAbilities : MonoBehaviour
         combat.FaceNearestEnemy(10f);
         combat.BeginAction("Skill", dashTime + 0.3f);
 
-        Vector3 start = transform.position + Vector3.up;
-        Vector3 dir = transform.forward;
+        Vector3 start = Root.position + Vector3.up;
+        Vector3 dir = Root.forward;
         List<HealthSystem> targets = CombatHelper.FindInLine(start, dir, distance, 1.2f, combat.TargetLayers);
-        CombatHelper.SpawnVFX(skillVFX, transform.position, transform.rotation, 1.5f, transform);
+        CombatHelper.SpawnVFX(skillVFX, Root.position, Root.rotation, 1.5f, Root);
 
         Rigidbody body = combat.Body;
         Vector3 v = dir * (distance / dashTime);
@@ -204,10 +207,10 @@ public class CharacterAbilities : MonoBehaviour
         combat.BeginAction("Skill", 0.55f);
         yield return new WaitForSeconds(0.25f);    //draw the bow
 
-        Vector3 origin = transform.position + Vector3.up * 1.3f;
+        Vector3 origin = Root.position + Vector3.up * 1.3f;
         float length = 20f;
-        List<HealthSystem> targets = CombatHelper.FindInLine(origin, transform.forward, length, 0.7f, combat.TargetLayers);
-        VFXMover.Launch(projectileVFX, origin, origin + transform.forward * length, 0.25f);
+        List<HealthSystem> targets = CombatHelper.FindInLine(origin, Root.forward, length, 0.7f, combat.TargetLayers);
+        VFXMover.Launch(projectileVFX, origin, origin + Root.forward * length, 0.25f);
 
         CombatHelper.HitAll(targets, skillDamage * combat.DamageMultiplier, KitElement, origin);
         foreach (HealthSystem t in targets) EnemyStatusEffects.For(t)?.Slow(0.6f, 3f);
@@ -219,15 +222,15 @@ public class CharacterAbilities : MonoBehaviour
         combat.FaceNearestEnemy(6f);
         combat.BeginAction("Skill", 0.5f);
         Rigidbody body = combat.Body;
-        Vector3 v = transform.forward * 6f;
+        Vector3 v = Root.forward * 6f;
         body.linearVelocity = new Vector3(v.x, body.linearVelocity.y, v.z);
 
         yield return new WaitForSeconds(0.2f);
         body.linearVelocity = new Vector3(0f, body.linearVelocity.y, 0f);
 
-        Vector3 origin = transform.position + Vector3.up;
-        List<HealthSystem> targets = CombatHelper.FindInLine(origin, transform.forward, 4f, 1f, combat.TargetLayers);
-        CombatHelper.SpawnVFX(skillVFX, origin + transform.forward * 2f, transform.rotation, 1.5f);
+        Vector3 origin = Root.position + Vector3.up;
+        List<HealthSystem> targets = CombatHelper.FindInLine(origin, Root.forward, 4f, 1f, combat.TargetLayers);
+        CombatHelper.SpawnVFX(skillVFX, origin + Root.forward * 2f, Root.rotation, 1.5f);
         CombatHelper.HitAll(targets, skillDamage * combat.DamageMultiplier, KitElement, origin);
         foreach (HealthSystem t in targets) EnemyStatusEffects.For(t)?.Stagger(1.2f);
     }
@@ -241,13 +244,13 @@ public class CharacterAbilities : MonoBehaviour
         combat.BeginAction("Ultimate", 1.0f);
         yield return new WaitForSeconds(0.45f);
 
-        Vector3 center = transform.position + transform.forward * 2.5f + Vector3.up * 0.5f;
-        CombatHelper.SpawnVFX(ultimateVFX, center, transform.rotation, 2f);
+        Vector3 center = Root.position + Root.forward * 2.5f + Vector3.up * 0.5f;
+        CombatHelper.SpawnVFX(ultimateVFX, center, Root.rotation, 2f);
         var targets = CombatHelper.FindInSphere(center, 4f, combat.TargetLayers);
-        CombatHelper.HitAll(targets, ultimateDamage * combat.DamageMultiplier, Element.Heat, transform.position);
+        CombatHelper.HitAll(targets, ultimateDamage * combat.DamageMultiplier, Element.Heat, Root.position);
 
         combat.ApplyBuff("Overdrive", 1.2f, 1f, Element.Heat, 8f);
-        CombatHelper.SpawnVFX(buffVFX, transform.position, transform.rotation, 8f, transform);
+        CombatHelper.SpawnVFX(buffVFX, Root.position, Root.rotation, 8f, Root);
     }
 
     //Cehlya Q: blizzard field on the nearest enemy (or in front of her)
@@ -257,9 +260,9 @@ public class CharacterAbilities : MonoBehaviour
         combat.BeginAction("Ultimate", 0.8f);
         yield return new WaitForSeconds(0.4f);
 
-        HealthSystem target = CombatHelper.FindNearest(transform.position, 15f, combat.TargetLayers);
-        Vector3 spot = target != null ? target.transform.position : transform.position + transform.forward * 6f;
-        spot.y = transform.position.y - 1f;     //on the ground under the capsule's center
+        HealthSystem target = CombatHelper.FindNearest(Root.position, 15f, combat.TargetLayers);
+        Vector3 spot = target != null ? target.transform.position : Root.position + Root.forward * 6f;
+        spot.y = Root.position.y - 1f;     //on the ground under the capsule's center
 
         //first tick hits harder, like the cast landing
         CombatHelper.HitAll(CombatHelper.FindInSphere(spot, 5f, combat.TargetLayers), ultimateDamage * 0.5f * combat.DamageMultiplier, Element.Cold, spot);
@@ -279,7 +282,7 @@ public class CharacterAbilities : MonoBehaviour
         float timeout = Time.time + 0.6f;
         while (!combat.Motor.IsGrounded && Time.time < timeout) yield return null;
 
-        Vector3 center = transform.position;
+        Vector3 center = Root.position;
         CombatHelper.SpawnVFX(ultimateVFX, center, Quaternion.identity, 2f);
         var targets = CombatHelper.FindInSphere(center, 5f, combat.TargetLayers);
         CombatHelper.HitAll(targets, ultimateDamage * combat.DamageMultiplier, KitElement, center);
@@ -292,7 +295,7 @@ public class CharacterAbilities : MonoBehaviour
         combat.BeginAction("Ultimate", 0.8f);
         yield return new WaitForSeconds(0.35f);
 
-        Vector3 spot = transform.position;
+        Vector3 spot = Root.position;
         spot.y -= 1f;
         CombatHelper.SpawnVFX(ultimateVFX, spot, Quaternion.identity, 2f);
         AbilityField.Spawn(spot, 6f, 12f, 1f, 20f * combat.DamageMultiplier, Element.Electric, combat.TargetLayers, this, fieldVFX)

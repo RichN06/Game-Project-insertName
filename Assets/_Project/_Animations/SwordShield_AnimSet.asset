@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8159adde4dd9958489d50c459c34d316, type: 3}
+  m_Name: SwordShield_AnimSet
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAnimSet
+  characterModel: {fileID: 919132149155446097, guid: b02f7765ace5dff4a866b767512e4a05, type: 3}
+  idle: {fileID: 2076941017338654744, guid: 96b510e825f419a4297eaecf3f185c48, type: 3}
+  walk: {fileID: 409126674583403400, guid: d525fa0e0e30ebb429def8097f2682e9, type: 3}
+  run: {fileID: -7603445652327439315, guid: 653c0802a098d6541806527056c57447, type: 3}
+  walkSpeed: 5
+  runSpeed: 10
+  jump: {fileID: 0}
+  fall: {fileID: 0}
+  dodge: {fileID: 3000321647727746755, guid: 67fa3f3df7f900348a573b43ae0fdf09, type: 3}
+  attacks:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  skill: {fileID: -5630466525676994369, guid: b16988190c2379e4a944fd4fd2c3f3da, type: 3}
+  ultimate: {fileID: 8693406656015917775, guid: f5af61b08fa273b4aaf3b8e3eb18b7b6, type: 3}
+  hit: {fileID: 7527259039893227731, guid: a1641c0c2c6cab7478249e007561b2df, type: 3}
