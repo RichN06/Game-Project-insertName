@@ -34,7 +34,8 @@ public class PlayerCombat : MonoBehaviour
     }
 
     [Header("Combo (one entry per swing)")]
-    [SerializeField] private AttackStep[] combo = new AttackStep[]
+    [SerializeField]
+    private AttackStep[] combo = new AttackStep[]
     {
         new AttackStep { damage = 18f, hitDelay = 0.18f, duration = 0.45f },
         new AttackStep { damage = 22f, hitDelay = 0.20f, duration = 0.50f },
@@ -117,8 +118,17 @@ public class PlayerCombat : MonoBehaviour
         input = GetComponent<PlayerInputBridge>();
         body = GetComponent<Rigidbody>();
         health = GetComponent<HealthSystem>();
-        abilities = GetComponent<CharacterAbilities>();
-        animator = GetComponentInChildren<Animator>();
+        RefreshAnimator();
+    }
+
+    //finds the Animator + CharacterAbilities of whichever character model is active right now
+    //works both when every character has its own root (old scenes) and when one PlayerRoot
+    //swaps model children (Prototype). called automatically after a swap, see Update
+    public void RefreshAnimator()
+    {
+        animator = GetComponentInChildren<Animator>();     //skips disabled (swapped out) models
+        abilities = GetComponentInChildren<CharacterAbilities>();
+        attackStateCount = 0;
 
         if (animator != null)
         {
@@ -205,6 +215,9 @@ public class PlayerCombat : MonoBehaviour
 
     private void Update()
     {
+        //the active model was swapped out: grab the new one's Animator
+        if (animator == null || !animator.isActiveAndEnabled) RefreshAnimator();
+
         //keep the motor's lock and speed in sync with what we're doing
         motor.MovementLocked = IsBusy;
         motor.DodgeBlocked = IsInAction && actionBlocksDodge;
