@@ -384,7 +384,9 @@ MonoBehaviour:
   chaseSpeed: 3.5
   detectionRange: 20
   attackRange: 1.5
-  attackCooldown: 1.5
+  attackCooldown: 2
+  minAttackDelay: 0.5
+  maxAttackDelay: 0.8
 --- !u!114 &8712909331283733879
 MonoBehaviour:
   m_ObjectHideFlags: 0

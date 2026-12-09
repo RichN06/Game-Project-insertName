@@ -10,8 +10,12 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private float attackRange = 1.5f;
 
     [Header("Movement Tweaks")]
-    [SerializeField] private float attackCooldown = 1.5f;
-    private float nextAttackTime = 0f;
+    [SerializeField] private float attackCooldown = 3f;
+    [SerializeField] private float minAttackDelay = 0.5f;
+    [SerializeField] private float maxAttackDelay = 2f;
+    
+    private float nextAttackTime = 3f;
+    private bool isInAttackRange = false;
 
     private NavMeshAgent agent;
     private Transform activeTarget;
@@ -37,28 +41,33 @@ public class EnemyAI : MonoBehaviour
     {
         if (!agent.isOnNavMesh) return;
 
-// Stop moving if there is no active player
+        // Stop moving if there is no active player
         if (activeTarget == null)
         {
             agent.isStopped = true;
             animator.SetFloat("Speed", 0f);
+
+            isInAttackRange = false;
+
             return;
         }
 
-// Calculate horizontal distance to the player
+        // Calculate horizontal distance to the player
         Vector3 difference = activeTarget.position - transform.position;
         difference.y = 0f;
 
         float distanceToTarget = difference.magnitude;
 
-// Player is outside detection range
+        // Player is outside detection range
         if (distanceToTarget > detectionRange)
         {
             agent.isStopped = true;
             animator.SetFloat("Speed", 0f);
+
+            isInAttackRange = false;
         }
 
-// Player is within attack range
+        // Player is within attack range
         else if (distanceToTarget <= attackRange)
         {
             agent.isStopped = true;
@@ -70,16 +79,34 @@ public class EnemyAI : MonoBehaviour
                 transform.rotation = Quaternion.LookRotation(difference);
             }
 
-            // Check attack cooldown
+            // Enemy has just entered attack range
+            if (!isInAttackRange)
+            {
+                isInAttackRange = true;
+
+                float randomDelay = Random.Range(
+                    minAttackDelay,
+                    maxAttackDelay
+                );
+
+                nextAttackTime = Mathf.Max(
+                    nextAttackTime,
+                    Time.time + randomDelay
+                );
+            }
+            
+            // Attack once the delay has finished
             if (Time.time >= nextAttackTime)
             {
                 ExecuteEnemyAttack();
             }
         }
 
-// Player is within detection range
+        // Player is within detection range
         else
         {
+            isInAttackRange = false;
+
             agent.isStopped = false;
             agent.SetDestination(activeTarget.position);
 
