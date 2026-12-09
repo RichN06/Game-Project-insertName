@@ -20,6 +20,22 @@ public static class CombatHelper
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => appliedElements.Clear();
 
+    // [ADDED] Resolves CharacterStatsBridge from attacker, parent, or active Player tag
+    private static CharacterStatsBridge FindStatsBridge(GameObject attacker)
+    {
+        if (attacker != null)
+        {
+            CharacterStatsBridge direct = attacker.GetComponent<CharacterStatsBridge>();
+            if (direct != null) return direct;
+
+            CharacterStatsBridge inParent = attacker.GetComponentInParent<CharacterStatsBridge>();
+            if (inParent != null) return inParent;
+        }
+
+        GameObject player = GameObject.FindWithTag("Player");
+        return player != null ? player.GetComponentInChildren<CharacterStatsBridge>() : null;
+    }
+
     //---------- finding targets ----------
 
     //every enemy with a HealthSystem inside a sphere (each enemy only once, never the player)
@@ -77,9 +93,20 @@ public static class CombatHelper
     //---------- dealing damage ----------
 
     //one hit on one enemy. returns the final damage dealt (after crit + reaction)
-    public static float Hit(HealthSystem target, float damage, Element element, Vector3 attackerPosition)
+    // [MODIFIED] Optional attacker parameter enables Curios + Nexus Tree stat queries
+    public static float Hit(HealthSystem target, float damage, Element element, Vector3 attackerPosition, GameObject attacker = null)
     {
         if (target == null) return 0f;
+
+        CharacterStatsBridge bridge = FindStatsBridge(attacker); // [ADDED]
+        bridge?.NotifyCombatAction(); // [ADDED] Resets out-of-combat timer for Field Medic
+
+        // [MODIFIED] Use bridge stats when present, preserving original constants as fallbacks
+        float critChance = bridge != null ? bridge.GetCritChance01() : CritChance;
+        float critMultiplier = bridge != null ? bridge.GetCritDamageMultiplier() : CritMultiplier;
+        float reactionMultiplier = bridge != null ? bridge.GetReactionMultiplier() : ReactionMultiplier;
+        float stunMultiplier = bridge != null ? bridge.GetStunDamageMultiplier() : 1f;
+
         Vector3 popupPosition = target.transform.position + Vector3.up * 2f;
         ElementalStatusController elemCtrl = target.GetComponent<ElementalStatusController>();
         bool handledByScopedController = elemCtrl != null && ScopedElementalRules.IsScopedElement(element);
@@ -116,14 +143,14 @@ public static class CombatHelper
             Reaction reaction = TryReact(target, element);
             if (reaction != Reaction.None)
             {
-                damage *= ReactionMultiplier;
+                damage *= reactionMultiplier; // [MODIFIED]
                 UIEvents.RaiseReactionTriggered(popupPosition, reaction);
                 ApplyReactionEffect(target, reaction);
             }
         }
 
-        bool isCrit = Random.value < CritChance;
-        if (isCrit) damage *= CritMultiplier;
+        bool isCrit = Random.value < critChance; // [MODIFIED]
+        if (isCrit) damage *= critMultiplier; // [MODIFIED]
 
         Vector3 hitDirection = target.transform.position - attackerPosition;
         hitDirection.y = 0f;
@@ -133,23 +160,39 @@ public static class CombatHelper
         if (stunMeter != null && stunMeter.HasStunMeter)
         {
             float baseStunImpact = element == Element.Physical ? 10f : 14f;
-            stunMeter.ApplyStunBuildup(baseStunImpact, stunabilityBonusPercent: 0f);
+            stunMeter.ApplyStunBuildup(baseStunImpact * stunMultiplier, stunabilityBonusPercent: 0f); // [MODIFIED]
             damage = stunMeter.ModifyIncomingDamage(damage);
         }
         target.TakeDamage(damage, hitDirection.normalized);
+
+        // [ADDED] Apply Lifesteal back to player health when dealing positive damage
+        if (bridge != null && damage > 0f)
+        {
+            float lifestealRatio = bridge.GetLifestealRatio();
+            if (lifestealRatio > 0f)
+            {
+                GameObject playerObj = GameObject.FindWithTag("Player");
+                HealthSystem playerHealth = playerObj != null ? playerObj.GetComponentInChildren<HealthSystem>() : null;
+                if (playerHealth != null)
+                {
+                    playerHealth.Heal(damage * lifestealRatio);
+                }
+            }
+        }
 
         UIEvents.RaiseDamageDealt(popupPosition, damage, element, isCrit);
         return damage;
     }
 
     //hit every enemy in a list; returns how many were hit (used for energy gain)
-    public static int HitAll(List<HealthSystem> targets, float damage, Element element, Vector3 attackerPosition)
+    // [MODIFIED] Optional attacker parameter forwards to CombatHelper.Hit
+    public static int HitAll(List<HealthSystem> targets, float damage, Element element, Vector3 attackerPosition, GameObject attacker = null)
     {
         int count = 0;
         foreach (HealthSystem target in targets)
         {
             if (target == null) continue;
-            Hit(target, damage, element, attackerPosition);
+            Hit(target, damage, element, attackerPosition, attacker); // [MODIFIED]
             count++;
         }
         return count;

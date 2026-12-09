@@ -13,21 +13,91 @@ public class HealthSystem : MonoBehaviour, IDamageable
     public event Action OnDeath;    // Broadcasts when entity dies
 
     private Animator animator;
+    private CharacterStatsBridge statsBridge; // [ADDED] Connects Curios + Nexus Tree stats
+    private float invulnerableUntil = 0f; // [ADDED] Tracks temporary invulnerability (e.g., Last Stand)
 
     private bool isDead = false;
 
+    public float CurrentHealth => currentHealth; // [ADDED]
+    public float MaxHealth => maxHealth;         // [ADDED]
+
+    // [ADDED] Cache CharacterStatsBridge if present on this object
+    private void Awake()
+    {
+        statsBridge = GetComponent<CharacterStatsBridge>();
+    }
+
     private void Start()
     {
-        currentHealth = maxHealth;
-        animator = GetComponent<Animator>();
+        RefreshMaxHealth(fillToFull: true); // [MODIFIED] Applies Vitality + Curio HP on start
+        animator = GetComponentInChildren<Animator>(); // [MODIFIED] Child-safe animator lookup
+    }
+
+    // [ADDED] Out-of-combat Field Medic healing tick
+    private void Update()
+    {
+        if (isDead || statsBridge == null) return;
+
+        float healAmount = statsBridge.TickFieldMedicHealing(Time.deltaTime, currentHealth, maxHealth);
+        if (healAmount > 0f)
+        {
+            Heal(healAmount);
+        }
+    }
+
+    // [ADDED] Recalculates maxHealth from CharacterStatsBridge and notifies listeners
+    public void RefreshMaxHealth(bool fillToFull = false)
+    {
+        if (statsBridge != null)
+        {
+            maxHealth = statsBridge.GetFinalMaxHp();
+        }
+
+        if (fillToFull)
+        {
+            currentHealth = maxHealth;
+        }
+        else
+        {
+            currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
+        }
+
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
+    }
+
+    // [ADDED] Healing helper used by Field Medic and Lifesteal
+    public void Heal(float amount)
+    {
+        if (isDead || amount <= 0f) return;
+        currentHealth = Mathf.Clamp(currentHealth + amount, 0f, maxHealth);
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
+    }
+
+    // [ADDED] Grants temporary invulnerability
+    public void GrantInvulnerability(float duration)
+    {
+        if (duration <= 0f) return;
+        invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + duration);
     }
 
     // MANDATORY IMPLEMENTATION: Enforced by the IDamageable interface contract!
     public void TakeDamage(float amount, Vector3 hitDirection)
     {
         if (isDead) return;
+        if (Time.time < invulnerableUntil) return; // [ADDED] Ignore damage during invulnerability window
 
         currentHealth -= amount;
+
+        // [ADDED] Last Stand check before death
+        if (currentHealth <= 0f && statsBridge != null && statsBridge.TryTriggerLastStand(out float invulnDuration))
+        {
+            currentHealth = 1f;
+            GrantInvulnerability(invulnDuration);
+            Debug.Log($"{gameObject.name} triggered Last Stand at 1 HP!");
+            OnHealthChanged?.Invoke(currentHealth, maxHealth);
+            return;
+        }
+
         // Clamp health so it never falls below 0
         currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
 
