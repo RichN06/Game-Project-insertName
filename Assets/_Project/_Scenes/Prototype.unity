@@ -3491,6 +3491,7 @@ GameObject:
   - component: {fileID: 837129370}
   - component: {fileID: 837129372}
   - component: {fileID: 837129371}
+  - component: {fileID: 837129373}
   m_Layer: 8
   m_Name: PlayerRoot
   m_TagString: Player
@@ -3727,7 +3728,19 @@ MonoBehaviour:
     m_ActionId: bdec1756-622b-4f5c-ba2a-21d68e5c2c3b
     m_ActionName: 'Player/Zoom[/Mouse/scroll]'
   - m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 837129364}
+        m_TargetAssemblyTypeName: PlayerInputBridge, Assembly-CSharp
+        m_MethodName: OnAttack
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
     m_ActionId: 93e0c9ea-c515-485c-afa1-d7492b2929bd
     m_ActionName: 'Player/Attack[/Mouse/leftButton]'
   - m_PersistentCalls:
@@ -3999,6 +4012,25 @@ MonoBehaviour:
         upgradeCount: 0
         isNegative: 0
       subStats: []
+--- !u!114 &837129373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 837129359}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eeb170b8214c30a46b5662bb748591c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AttackHandler
+  attackDamage: 25
+  hitboxRange: 2
+  hitboxWidth: 1.5
+  hitboxHeight: 2
+  targetLayer:
+    serializedVersion: 2
+    m_Bits: 512
 --- !u!1 &856998753
 GameObject:
   m_ObjectHideFlags: 0
@@ -5146,6 +5178,10 @@ PrefabInstance:
       propertyPath: showDebugLog
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3635427361209256036, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
+      propertyPath: defaultEventSetting.monitoredLayers.Array.size
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3711147111524633553, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.000000059604645
@@ -5166,6 +5202,10 @@ PrefabInstance:
       propertyPath: m_LocalRotation.y
       value: 1.7531937e-14
       objectReference: {fileID: 0}
+    - target: {fileID: 4125670952679931905, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 1b86b07e83f436842841707679097485, type: 2}
     - target: {fileID: 4125670952679931905, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
       propertyPath: m_AnimatePhysics
       value: 0
@@ -5266,7 +5306,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!64 &1207874494
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -8118,9 +8158,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8713e70fb2503054bafa1245a0622204, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CurioBackpackUI
-  targetLoadout: {fileID: 837129372}
-  targetHealthSystem: {fileID: 837129371}
-  targetStatsBridge: {fileID: 837129370}
+  targetLoadout: {fileID: 0}
+  targetHealthSystem: {fileID: 0}
+  targetStatsBridge: {fileID: 0}
   panelRoot: {fileID: 1933905079}
   crescentButton: {fileID: 453748512}
   crescentLabel: {fileID: 386327683}
@@ -8145,7 +8185,7 @@ MonoBehaviour:
   totalStatsText: {fileID: 570003383}
   closeButton: {fileID: 0}
   populateStarterTestCurios: 1
-  starterCurioCount: 36
+  starterCurioCount: 6
 --- !u!1 &1992899228
 GameObject:
   m_ObjectHideFlags: 0

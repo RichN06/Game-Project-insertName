@@ -24,6 +24,12 @@ public class WaveManager : MonoBehaviour
     public Wave[] waves;
     public float countdownTime = 5f;
 
+    [Header("Progression Rewards")] // [ADDED]
+    public CurioWaveDropper curioWaveDropper; // [ADDED]
+    public NexusTreeUI nexusTreeUI; // [ADDED]
+    public int baseFragmentsPerWave = 2; // [ADDED]
+    public int bonusFragmentsPerWaveIndex = 1; // [ADDED]
+
     [Header("GameObject References")]
     public GameObject waveStarter;
 
@@ -41,6 +47,16 @@ public class WaveManager : MonoBehaviour
 
     private void Start()
     {
+        if (curioWaveDropper == null) // [ADDED]
+        {
+            curioWaveDropper = FindFirstObjectByType<CurioWaveDropper>(); // [ADDED]
+        }
+
+        if (nexusTreeUI == null) // [ADDED]
+        {
+            nexusTreeUI = FindFirstObjectByType<NexusTreeUI>(); // [ADDED]
+        }
+
         countdownText.gameObject.SetActive(false);
         enemiesRemainingText.gameObject.SetActive(false);
 
@@ -128,10 +144,14 @@ public class WaveManager : MonoBehaviour
 
     private void CompleteWave()
     {
+        int completedWaveIndex = currentWave; // [ADDED]
+
         waveActive = false;
         enemiesSpawned = false;
 
         enemiesRemainingText.gameObject.SetActive(false);
+
+        AwardWaveRewards(completedWaveIndex); // [ADDED]
 
         currentWave++;
 
@@ -146,6 +166,28 @@ public class WaveManager : MonoBehaviour
         else
         {
             waveText.text = "All Waves Completed!";
+        }
+    }
+
+    // [ADDED] Gives the player curios and nexus fragments on completion of a wave
+    private void AwardWaveRewards(int completedWaveIndex) 
+    {
+        if (curioWaveDropper != null) 
+        {
+            curioWaveDropper.TryRollWaveDrop();
+        }
+
+        if (nexusTreeUI != null)
+        {
+            int fragmentReward = Mathf.Max( 
+                0,
+                baseFragmentsPerWave + (completedWaveIndex * bonusFragmentsPerWaveIndex)
+            );
+
+            if (fragmentReward > 0) 
+            {
+                nexusTreeUI.AddNexusFragments(fragmentReward); 
+            }
         }
     }
 }

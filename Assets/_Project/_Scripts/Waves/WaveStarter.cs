@@ -10,6 +10,7 @@ public class WaveStarter : MonoBehaviour
     [Header("References")]
     public Transform player;
     public WaveManager waveManager;
+    public ProgressionMenuToggle progressionMenuToggle; // [ADDED]
     public TMP_Text interactionText;
 
     [Header("Interaction Settings")]
@@ -17,11 +18,33 @@ public class WaveStarter : MonoBehaviour
 
     private void Start()
     {
-        interactionText.gameObject.SetActive(false);
+        if (progressionMenuToggle == null) // [ADDED]
+        {
+            progressionMenuToggle = FindFirstObjectByType<ProgressionMenuToggle>(); // [ADDED]
+        }
+
+        if (interactionText != null) // [UPDATED]
+        {
+            interactionText.gameObject.SetActive(false);
+        }
     }
 
     private void Update()
     {
+        if (progressionMenuToggle != null && progressionMenuToggle.IsAnyMenuOpen()) // [ADDED]
+        {
+            if (interactionText != null) // [ADDED]
+            {
+                interactionText.gameObject.SetActive(false); // [ADDED]
+            }
+            return; // [ADDED]
+        }
+
+        if (player == null || waveManager == null) // [ADDED]
+        {
+            return; // [ADDED]
+        }
+
         // Calculate distance between player and Wave Starter
         float distance = Vector3.Distance(
             player.position,
@@ -30,18 +53,23 @@ public class WaveStarter : MonoBehaviour
 
         if (distance <= interactionDistance)
         {
-            interactionText.gameObject.SetActive(true);
-
-            interactionText.text = "Press F to start wave";
+            if (interactionText != null) // [UPDATED]
+            {
+                interactionText.gameObject.SetActive(true);
+                interactionText.text = "Press F to start wave";
+            }
 
             if (InteractPressed())
             {
-                interactionText.gameObject.SetActive(false);
+                if (interactionText != null) // [UPDATED]
+                {
+                    interactionText.gameObject.SetActive(false);
+                }
 
                 waveManager.StartWave();
             }
         }
-        else
+        else if (interactionText != null) // [UPDATED]
         {
             interactionText.gameObject.SetActive(false);
         }
