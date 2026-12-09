@@ -25,12 +25,15 @@ public class EnemyAI : MonoBehaviour
     private Animator animator;
 
     private AttackHandler attackHandler;
+    private EnemySFX enemySFX;
 
     void Start()
     {
         animator = GetComponent<Animator>();
         agent = GetComponent<NavMeshAgent>();
         attackHandler = GetComponent<AttackHandler>();
+        enemySFX = GetComponent<EnemySFX>(); // NEW
+
         agent.speed = chaseSpeed;
         agent.stoppingDistance = attackRange;
 
@@ -136,13 +139,18 @@ public class EnemyAI : MonoBehaviour
             animator.SetTrigger("Attack");
         }
 
+        // NEW: Play attack sound effect
+        if (enemySFX != null)
+        {
+            enemySFX.PlayAttackSFX();
+        }
+
         // Force the enemy's forward physics box to actively sweep for the player
         if (attackHandler != null)
         {
             attackHandler.ExecuteForwardHitboxCheck();
         }
 
-        // This is a great anchor point for Section C to execute enemy damage frames later!
         Debug.Log("Enemy is actively attacking the player!");
     }
 }
