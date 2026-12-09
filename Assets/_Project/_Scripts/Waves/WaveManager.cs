@@ -1,0 +1,151 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using TMPro;
+
+public class WaveManager : MonoBehaviour
+{
+    // Information for an individual enemy spawn
+    [System.Serializable]
+    public class EnemySpawn
+    {
+        public GameObject enemyPrefab;
+        public Transform spawnPoint;
+    }
+
+    // Information for an individual wave
+    [System.Serializable]
+    public class Wave
+    {
+        public EnemySpawn[] enemies;
+    }
+
+    [Header("Wave Settings")]
+    public Wave[] waves;
+    public float countdownTime = 5f;
+
+    [Header("GameObject References")]
+    public GameObject waveStarter;
+
+    [Header("UI References")]
+    public TMP_Text countdownText;
+    public TMP_Text waveText;
+    public TMP_Text enemiesRemainingText;
+
+    private int currentWave = 0;
+    private bool waveActive = false;
+    private bool enemiesSpawned = false;
+
+    private List<GameObject> activeEnemies =
+        new List<GameObject>();
+
+    private void Start()
+    {
+        countdownText.gameObject.SetActive(false);
+        enemiesRemainingText.gameObject.SetActive(false);
+
+        waveText.text = "Wave 1";
+        waveStarter.SetActive(true);
+    }
+
+    private void Update()
+    {
+        if (waveActive && enemiesSpawned)
+        {
+            // Remove destroyed enemies from the list
+            activeEnemies.RemoveAll(enemy => enemy == null);
+
+            enemiesRemainingText.text =
+                "Enemies Remaining: " + activeEnemies.Count;
+
+            // Check whether all enemies have been defeated
+            if (activeEnemies.Count == 0)
+            {
+                CompleteWave();
+            }
+        }
+    }
+
+    public void StartWave()
+    {
+        // Prevent multiple waves from starting
+        if (waveActive || currentWave >= waves.Length)
+        {
+            return;
+        }
+
+        waveActive = true;
+        enemiesSpawned = false;
+
+        waveStarter.SetActive(false);
+
+        StartCoroutine(WaveCountdown());
+    }
+
+    private IEnumerator WaveCountdown()
+    {
+        countdownText.gameObject.SetActive(true);
+
+        float timer = countdownTime;
+
+        while (timer > 0)
+        {
+            countdownText.text =
+                Mathf.CeilToInt(timer).ToString();
+
+            timer -= Time.deltaTime;
+
+            yield return null;
+        }
+
+        countdownText.gameObject.SetActive(false);
+
+        SpawnEnemies();
+    }
+
+    private void SpawnEnemies()
+    {
+        activeEnemies.Clear();
+
+        foreach (EnemySpawn enemy in waves[currentWave].enemies)
+        {
+            GameObject spawnedEnemy = Instantiate(
+                enemy.enemyPrefab,
+                enemy.spawnPoint.position,
+                enemy.spawnPoint.rotation
+            );
+
+            activeEnemies.Add(spawnedEnemy);
+        }
+
+        enemiesSpawned = true;
+
+        enemiesRemainingText.gameObject.SetActive(true);
+
+        enemiesRemainingText.text =
+            "Enemies Remaining: " + activeEnemies.Count;
+    }
+
+    private void CompleteWave()
+    {
+        waveActive = false;
+        enemiesSpawned = false;
+
+        enemiesRemainingText.gameObject.SetActive(false);
+
+        currentWave++;
+
+        // Check if there are more waves
+        if (currentWave < waves.Length)
+        {
+            waveText.text = "Wave " + (currentWave + 1);
+
+            // Allow the player to start the next wave
+            waveStarter.SetActive(true);
+        }
+        else
+        {
+            waveText.text = "All Waves Completed!";
+        }
+    }
+}
