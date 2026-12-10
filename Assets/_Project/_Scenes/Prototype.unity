@@ -85562,16 +85562,10 @@ MonoBehaviour:
   - enemies:
     - enemyPrefab: {fileID: 1636266822693377531, guid: 641f5404701ec0c46bdf82d27a56a0dd, type: 3}
       spawnPoint: {fileID: 1419181687}
-    - enemyPrefab: {fileID: 2259282253212461528, guid: 7103da4226386fa48900c0af0d7279da, type: 3}
+    - enemyPrefab: {fileID: 7047569823599510532, guid: 50e7a9200fbb1ba42a3f8e7e24cd67fb, type: 3}
       spawnPoint: {fileID: 70454779}
     - enemyPrefab: {fileID: 1636266822693377531, guid: 641f5404701ec0c46bdf82d27a56a0dd, type: 3}
       spawnPoint: {fileID: 1685760940}
-    - enemyPrefab: {fileID: 2259282253212461528, guid: 7103da4226386fa48900c0af0d7279da, type: 3}
-      spawnPoint: {fileID: 1539405469}
-    - enemyPrefab: {fileID: 1636266822693377531, guid: 641f5404701ec0c46bdf82d27a56a0dd, type: 3}
-      spawnPoint: {fileID: 2086107514}
-    - enemyPrefab: {fileID: 2259282253212461528, guid: 7103da4226386fa48900c0af0d7279da, type: 3}
-      spawnPoint: {fileID: 1610083294}
   countdownTime: 5
   curioWaveDropper: {fileID: 2087203506}
   nexusTreeUI: {fileID: 807332220}
