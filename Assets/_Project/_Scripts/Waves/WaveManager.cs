@@ -32,6 +32,7 @@ public class WaveManager : MonoBehaviour
 
     [Header("GameObject References")]
     public GameObject waveStarter;
+    [SerializeField] private ProgressionMenuToggle progressionMenuToggle;
 
     [Header("UI References")]
     public TMP_Text countdownText;
@@ -165,7 +166,18 @@ public class WaveManager : MonoBehaviour
         }
         else
         {
-            waveText.text = "All Waves Completed!";
+            // Hide the wave text
+            waveText.gameObject.SetActive(false);
+
+            // Display the Arena Cleared screen
+            if (progressionMenuToggle != null)
+            {
+                progressionMenuToggle.ShowVictory();
+            }
+            else
+            {
+                Debug.LogWarning("ProgressionMenuToggle is not assigned!");
+            }
         }
     }
 

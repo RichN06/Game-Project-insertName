@@ -85583,6 +85583,7 @@ MonoBehaviour:
   baseFragmentsPerWave: 2
   bonusFragmentsPerWaveIndex: 1
   waveStarter: {fileID: 910063994}
+  progressionMenuToggle: {fileID: 1994664083}
   countdownText: {fileID: 861338781}
   waveText: {fileID: 662205410}
   enemiesRemainingText: {fileID: 1759967931}

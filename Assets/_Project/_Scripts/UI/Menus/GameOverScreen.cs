@@ -29,16 +29,13 @@ public class GameOverScreen : UIScreen
     [SerializeField] private float slowMoSeconds = 1.2f;    //real seconds, not game seconds
     [SerializeField] private string mainMenuScene = "MainMenu";
 
-    private float startTime;
+    
     private bool triggered = false;
 
     private void OnEnable() => UIEvents.OnGameOver += HandleGameOver;
     private void OnDisable() => UIEvents.OnGameOver -= HandleGameOver;
 
-    private void Start()
-    {
-        startTime = Time.time;
-    }
+   
 
     public void TriggerLossImmediate()
     {
@@ -60,7 +57,7 @@ public class GameOverScreen : UIScreen
 
         if (timeText != null)
         {
-            float t = Mathf.Max(0f, Time.time - startTime);
+            float t = Time.timeSinceLevelLoad;
             int minutes = Mathf.FloorToInt(t / 60f);
             int seconds = Mathf.FloorToInt(t % 60f);
             timeText.text = $"Time survived: {minutes:00}:{seconds:00}";
@@ -70,6 +67,18 @@ public class GameOverScreen : UIScreen
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         Show();
+    }
+    
+    public void TriggerWin()
+    {
+        if (triggered) return;
+
+        if (!gameObject.activeSelf)
+        {
+            gameObject.SetActive(true);
+        }
+
+        HandleGameOver(true);
     }
 
     private void HandleGameOver(bool playerWon)
@@ -95,7 +104,7 @@ public class GameOverScreen : UIScreen
 
         if (timeText != null)
         {
-            float t = Time.time - startTime;
+            float t = Time.timeSinceLevelLoad;
             int minutes = Mathf.FloorToInt(t / 60f);
             int seconds = Mathf.FloorToInt(t % 60f);
             timeText.text = $"{(playerWon ? "Clear time" : "Time survived")}: {minutes:00}:{seconds:00}";

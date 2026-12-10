@@ -83,9 +83,28 @@ public class ProgressionMenuToggle : MonoBehaviour
             gameOverScreen = gameOverPanel.GetComponent<GameOverScreen>(); // [ADDED]
         }
 
-        if (gameOverScreen != null) // [ADDED]
+        if (gameOverScreen != null)
         {
-            gameOverScreen.Show(); // [ADDED]
+            gameOverScreen.TriggerLossImmediate();
+        }
+
+        RefreshState(force: true);
+    }
+    
+    public void ShowVictory()
+    {
+        SetCuriosOpen(false);
+        SetNexusOpen(false);
+        SetGameOverOpen(true);
+
+        if (gameOverScreen == null && gameOverPanel != null)
+        {
+            gameOverScreen = gameOverPanel.GetComponent<GameOverScreen>();
+        }
+
+        if (gameOverScreen != null)
+        {
+            gameOverScreen.TriggerWin();
         }
 
         RefreshState(force: true);
@@ -136,7 +155,7 @@ public class ProgressionMenuToggle : MonoBehaviour
 
     private bool IsGameOverOpen()
     {
-        return gameOverPanel != null && gameOverPanel.activeInHierarchy;
+        return gameOverPanel != null && gameOverPanel.activeSelf;
     }
 
     public bool IsAnyMenuOpen()
@@ -151,9 +170,22 @@ public class ProgressionMenuToggle : MonoBehaviour
         if (!force && anyMenuOpen == lastAnyMenuOpenState) return;
         lastAnyMenuOpenState = anyMenuOpen;
 
-        if (hudPanel != null && hudPanel.activeSelf == anyMenuOpen)
+        if (hudPanel != null)
         {
-            hudPanel.SetActive(!anyMenuOpen);
+            foreach (Transform child in hudPanel.transform)
+            {
+                // Do not disable menu objects
+                if (child.gameObject == gameOverPanel ||
+                    child.gameObject == curiosPanel ||
+                    child.gameObject == nexusTreePanel ||
+                    child.GetComponent<PauseMenu>() != null)
+                {
+                    continue;
+                }
+
+                // Hide gameplay UI when a menu is open
+                child.gameObject.SetActive(!anyMenuOpen);
+            }
         }
 
         Cursor.lockState = anyMenuOpen ? CursorLockMode.None : CursorLockMode.Locked;
