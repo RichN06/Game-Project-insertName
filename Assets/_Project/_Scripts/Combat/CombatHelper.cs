@@ -4,8 +4,8 @@ using UnityEngine;
 //CombatHelper.cs
 //shared damage code for the player's normal attacks, skills, ults and fields
 //- finds enemies in a sphere or along a line
-//- applies crits, elemental reactions (using ElementReactions from Element.cs) and status effects
-//- tells the UI about every hit (damage numbers, reaction popups, element icons above enemies)
+//- applies crits and stun meter buildup/vulnerability // [UPDATED]
+//- tells the UI about every hit (damage numbers) // [UPDATED]
 //"static" = no object needed, call it from anywhere: CombatHelper.Hit(...)
 public static class CombatHelper
 {
@@ -13,12 +13,7 @@ public static class CombatHelper
     public const float CritMultiplier = 1.5f;
     public const float ReactionMultiplier = 1.5f;
 
-    //element currently sitting on each enemy (key = the enemy's HealthSystem)
-    private static readonly Dictionary<HealthSystem, Element> appliedElements = new Dictionary<HealthSystem, Element>();
-
-    //wipe leftovers between play sessions (same reason as UIEvents.ResetAll)
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => appliedElements.Clear();
+    // [REMOVED] appliedElements dictionary and ResetStatics()
 
     // [ADDED] Resolves CharacterStatsBridge from attacker, parent, or active Player tag
     private static CharacterStatsBridge FindStatsBridge(GameObject attacker)
@@ -92,7 +87,7 @@ public static class CombatHelper
 
     //---------- dealing damage ----------
 
-    //one hit on one enemy. returns the final damage dealt (after crit + reaction)
+    //one hit on one enemy. returns the final damage dealt (after crit) // [UPDATED]
     // [MODIFIED] Optional attacker parameter enables Curios + Nexus Tree stat queries
     public static float Hit(HealthSystem target, float damage, Element element, Vector3 attackerPosition, GameObject attacker = null)
     {
@@ -104,50 +99,10 @@ public static class CombatHelper
         // [MODIFIED] Use bridge stats when present, preserving original constants as fallbacks
         float critChance = bridge != null ? bridge.GetCritChance01() : CritChance;
         float critMultiplier = bridge != null ? bridge.GetCritDamageMultiplier() : CritMultiplier;
-        float reactionMultiplier = bridge != null ? bridge.GetReactionMultiplier() : ReactionMultiplier;
         float stunMultiplier = bridge != null ? bridge.GetStunDamageMultiplier() : 1f;
 
         Vector3 popupPosition = target.transform.position + Vector3.up * 2f;
-        ElementalStatusController elemCtrl = target.GetComponent<ElementalStatusController>();
-        bool handledByScopedController = elemCtrl != null && ScopedElementalRules.IsScopedElement(element);
-
-        if (handledByScopedController)
-        {
-            ElementalReactionResult elemRes = elemCtrl.ApplyElementalHit(element, damage, attackerAtk: damage);
-            damage = elemRes.finalHitDamage;
-
-            if (elemRes.reaction != Reaction.None)
-            {
-                UIEvents.RaiseReactionTriggered(popupPosition, elemRes.reaction);
-            }
-
-            UIEvents.RaiseEnemyElementChanged(target.transform, elemCtrl.CurrentAuraElement);
-            EnemyStatusEffects status = EnemyStatusEffects.For(target);
-
-            if (status != null)
-            {
-                if (elemCtrl.IsFrozen()) status.Stagger(2f);
-                foreach (var active in elemCtrl.ActiveStatuses)
-                {
-                    if (active.moveSpeedSlowPercent > 0f)
-                    {
-                        float factor = Mathf.Clamp01(1f - active.moveSpeedSlowPercent / 100f);
-                        status.Slow(factor, Mathf.Max(0.25f, active.remainingDuration));
-                    }
-                }
-            }
-        }
-        else
-        {
-            //fallback for non-scoped elements or targets without ElementalStatusController
-            Reaction reaction = TryReact(target, element);
-            if (reaction != Reaction.None)
-            {
-                damage *= reactionMultiplier; // [MODIFIED]
-                UIEvents.RaiseReactionTriggered(popupPosition, reaction);
-                ApplyReactionEffect(target, reaction);
-            }
-        }
+        // [REMOVED] ElementalStatusController, ScopedElementalRules, and ElementalReactionResult logic
 
         bool isCrit = Random.value < critChance; // [MODIFIED]
         if (isCrit) damage *= critMultiplier; // [MODIFIED]
@@ -198,51 +153,7 @@ public static class CombatHelper
         return count;
     }
 
-    //---------- elements ----------
-
-    private static Reaction TryReact(HealthSystem target, Element incoming)
-    {
-        //physical hits don't apply or trigger elements
-        if (incoming == Element.None || incoming == Element.Physical) return Reaction.None;
-
-        //the HealthSystem itself is the key (GetInstanceID is an error in Unity 6.6)
-        HealthSystem id = target;
-        if (appliedElements.TryGetValue(id, out Element existing) && existing != incoming)
-        {
-            Reaction reaction = ElementReactions.GetReaction(existing, incoming);
-            if (reaction != Reaction.None)
-            {
-                //a reaction uses up the element that was sitting on the enemy
-                appliedElements.Remove(id);
-                UIEvents.RaiseEnemyElementChanged(target.transform, Element.None);
-                return reaction;
-            }
-        }
-
-        appliedElements[id] = incoming;
-        UIEvents.RaiseEnemyElementChanged(target.transform, incoming);
-        return Reaction.None;
-    }
-
-    //a few reactions get a gameplay effect on top of the bonus damage
-    private static void ApplyReactionEffect(HealthSystem target, Reaction reaction)
-    {
-        EnemyStatusEffects status = EnemyStatusEffects.For(target);
-        if (status == null) return;
-
-        switch (reaction)
-        {
-            case Reaction.Freeze:
-            case Reaction.Petrify:
-                status.Stagger(2f);         //frozen / petrified in place
-                break;
-            case Reaction.Superconduct:
-            case Reaction.Frostbite:
-            case Reaction.Mire:
-                status.Slow(0.5f, 3f);      //half speed for 3 seconds
-                break;
-        }
-    }
+    // [REMOVED] TryReact and ApplyReactionEffect
 
     //---------- VFX ----------
 

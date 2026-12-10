@@ -1,10 +1,9 @@
 /*
- * Script: EnemyStunMeter.cs
- * Purpose: Manages an enemy's Stun Meter buildup, post-hit decay delay and
- *          decay rate, Stun Break immobilization via EnemyStatusEffects,
- *          Stunned Vulnerability damage amplification, and UIEvents reporting.
- * Dependencies: UnityEngine, Element.cs, ElementalStatusController.cs,
- *               EnemyStatusEffects.cs, UIEvents.cs
+- Script: EnemyStunMeter.cs
+- Purpose: Manages an enemy's Stun Meter buildup, post-hit decay delay and
+-          decay rate, Stun Break immobilization via EnemyStatusEffects,
+-          Stunned Vulnerability damage amplification, and UIEvents reporting.
+- Dependencies: UnityEngine, EnemyStatusEffects.cs, UIEvents.cs // [UPDATED]
  */
 
 using System;
@@ -48,12 +47,10 @@ public class EnemyStunMeter : MonoBehaviour
     [SerializeField] private float decayDelaySeconds = 3.0f;
     [SerializeField] private float decayPerSecond = 12f;
 
-    [Header("Elemental Bridge")]
-    [Tooltip("Automatically pulls pending stun buildup from ElementalStatusController each frame.")]
-    [SerializeField] private bool pullElementalBuildup = true;
+    // [REMOVED] Elemental Bridge header and pullElementalBuildup field
 
     private HealthSystem health;
-    private ElementalStatusController elementalStatus;
+    // [REMOVED] ElementalStatusController field
     private EnemyStatusEffects statusEffects;
 
     private float currentStun;
@@ -75,7 +72,7 @@ public class EnemyStunMeter : MonoBehaviour
     private void Awake()
     {
         health = GetComponent<HealthSystem>();
-        elementalStatus = GetComponent<ElementalStatusController>();
+        // [REMOVED] elementalStatus lookup
         statusEffects = EnemyStatusEffects.For(health) ?? GetComponent<EnemyStatusEffects>();
     }
 
@@ -106,14 +103,7 @@ public class EnemyStunMeter : MonoBehaviour
 
         float dt = Time.deltaTime;
 
-        if (pullElementalBuildup && elementalStatus != null && !isStunned)
-        {
-            float elemStun = elementalStatus.ConsumePendingStunBuildup();
-            if (elemStun > 0f)
-            {
-                ApplyStunBuildup(elemStun, stunabilityBonusPercent: 0f, resetDecayTimer: false);
-            }
-        }
+        // [REMOVED] Elemental buildup polling from ElementalStatusController
 
         if (isStunned)
         {
@@ -143,8 +133,8 @@ public class EnemyStunMeter : MonoBehaviour
     }
 
     /// <summary>
-    /// Adds stun buildup from attacks, skills, or reactions.
-    /// </summary>
+    /// Adds stun buildup from attacks or skills.
+    /// </summary> // [UPDATED]
     public void ApplyStunBuildup(
         float rawStunValue,
         float stunabilityBonusPercent = 0f,
@@ -152,8 +142,7 @@ public class EnemyStunMeter : MonoBehaviour
     {
         if (!hasStunMeter || isDead || isStunned || rawStunValue <= 0f) return;
 
-        float elementalStunability = elementalStatus != null ? elementalStatus.GetBonusStunabilityPercent() : 0f;
-        float totalStunabilityMult = Mathf.Max(0f, 1f + (stunabilityBonusPercent + elementalStunability) / 100f);
+        float totalStunabilityMult = Mathf.Max(0f, 1f + stunabilityBonusPercent / 100f); // [UPDATED]
 
         float interruptionRes = Mathf.Max(0.1f, GetInterruptionResistance());
         float finalBuildup = (rawStunValue * totalStunabilityMult) / interruptionRes;
@@ -184,8 +173,7 @@ public class EnemyStunMeter : MonoBehaviour
 
         if (isStunned)
         {
-            float elementalVuln = elementalStatus != null ? elementalStatus.GetBonusStunVulnPercent() : 0f;
-            totalBonusPercent += (baseStunnedVulnerability * 100f) + activeVulnerabilityBonus + extraStunVulnPercent + elementalVuln;
+            totalBonusPercent += (baseStunnedVulnerability * 100f) + activeVulnerabilityBonus + extraStunVulnPercent; // [UPDATED]
         }
         else if (aboveHalfMeterBonusVulnerability > 0f && StunNormalized > 0.5f)
         {

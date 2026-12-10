@@ -8,6 +8,9 @@ public class HealthSystem : MonoBehaviour, IDamageable
     [SerializeField] private float maxHealth = 100f;
     private float currentHealth;
 
+    [Header("Game Over (Player)")] // [ADDED]
+    [SerializeField] private ProgressionMenuToggle progressionMenuToggle; // [ADDED]
+
     // Fires when health changes, useful later for UI health bars
     public event Action<float, float> OnHealthChanged; // Passes (currentHealth, maxHealth)
     public event Action OnDeath;    // Broadcasts when entity dies
@@ -25,6 +28,11 @@ public class HealthSystem : MonoBehaviour, IDamageable
     private void Awake()
     {
         statsBridge = GetComponent<CharacterStatsBridge>();
+
+        if (progressionMenuToggle == null) // [ADDED]
+        {
+            progressionMenuToggle = FindFirstObjectByType<ProgressionMenuToggle>(); // [ADDED]
+        }
     }
 
     private void Start()
@@ -120,18 +128,43 @@ public class HealthSystem : MonoBehaviour, IDamageable
         Debug.Log($"{gameObject.name} has DIED!");
         OnDeath?.Invoke();
 
-        if (animator != null) animator.SetTrigger("Die");
+        if (animator != null && HasAnimatorParameter(animator, "Die")) // [UPDATED]
+        {
+            animator.SetTrigger("Die");
+        }
 
         // Architectural safety checks depending on WHO died
         if (gameObject.CompareTag("Player"))
         {
-            // Handle player death (e.g., locking input or displaying game over)
-            gameObject.SetActive(false);
+            if (progressionMenuToggle == null) // [ADDED]
+            {
+                progressionMenuToggle = FindFirstObjectByType<ProgressionMenuToggle>(); // [ADDED]
+            }
+
+            if (progressionMenuToggle != null) // [ADDED]
+            {
+                progressionMenuToggle.ShowGameOver(); // [ADDED]
+            }
+
+            // Only disable this object if it is not PlayerRoot (so camera/listeners/managers stay active)
+            if (GetComponent<CharacterSwapManager>() == null) // [ADDED]
+            {
+                gameObject.SetActive(false); // [UPDATED]
+            }
         }
         else
         {
             // Handle enemy death: Destroy the object instantly or trigger corpse fading
             Destroy(gameObject, 0.1f);
         }
+    }
+
+    private static bool HasAnimatorParameter(Animator anim, string paramName) // [ADDED]
+    {
+        foreach (AnimatorControllerParameter param in anim.parameters)
+        {
+            if (param.name == paramName) return true;
+        }
+        return false;
     }
 }

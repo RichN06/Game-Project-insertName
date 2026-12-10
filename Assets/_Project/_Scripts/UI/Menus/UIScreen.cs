@@ -22,7 +22,14 @@ public class UIScreen : MonoBehaviour
         group.alpha = visible ? 1f : 0f;
     }
 
-    public virtual void Show() => SetVisible(true);
+    public virtual void Show()
+    {
+        if (!gameObject.activeSelf)
+        {
+            gameObject.SetActive(true);
+        }
+        SetVisible(true);
+    }
     public virtual void Hide() => SetVisible(false);
 
     private void SetVisible(bool value)

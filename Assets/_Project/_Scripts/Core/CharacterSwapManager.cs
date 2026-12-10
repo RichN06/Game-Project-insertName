@@ -7,18 +7,27 @@ public class CharacterSwapManager : MonoBehaviour
     [SerializeField] private GameObject[] teamCharacters;
     [SerializeField] private int startingCharacterIndex = 0;
 
+    [Header("Party Permadeath Guard")] // [ADDED]
+    [SerializeField] private PartyHealthManager partyHealthManager; // [ADDED]
+
     [Header("Camera Target Synchronization")]
     [SerializeField] private CinemachineCamera freeLookCamera;
     // added: optional explicit CameraTarget on PlayerRoot so camera tracking doesn't jump between character models
     [SerializeField] private Transform cameraTarget;
 
     private int activeIndex;
+    public int ActiveIndex => activeIndex; // [ADDED]
     private PlayerInputBridge inputBridge;
     // added: reference to PhysicsMotor on PlayerRoot so the active model's Animator stays in sync after swaps
     private PhysicsMotor physicsMotor;
 
     void Start()
     {
+        if (partyHealthManager == null) // [ADDED]
+        {
+            partyHealthManager = FindFirstObjectByType<PartyHealthManager>(); // [ADDED]
+        }
+
         // added: safely guard against an empty or unassigned teamCharacters array
         if (teamCharacters == null || teamCharacters.Length == 0)
         {
@@ -64,12 +73,32 @@ public class CharacterSwapManager : MonoBehaviour
         }
     }
 
+    public void ForceSwapToAliveMember(int targetIndex) // [ADDED]
+    {
+        ExecuteSwap(targetIndex, allowSameIndex: false); // [ADDED]
+    }
+
     private void SwapToCharacter(int targetIndex)
     {
         // Validate array sizes and ensure players aren't trying to swap to the person they already are
         if (teamCharacters == null || teamCharacters.Length == 0) return;
         if (targetIndex < 0 || targetIndex >= teamCharacters.Length) return;
         if (targetIndex == activeIndex || teamCharacters[targetIndex] == null) return;
+
+        if (partyHealthManager != null && !partyHealthManager.CanSwitchToMember(targetIndex)) // [ADDED]
+        {
+            Debug.Log($"Cannot swap to party slot {targetIndex}: member is down for the rest of the run."); // [ADDED]
+            return; // [ADDED]
+        }
+
+        ExecuteSwap(targetIndex, allowSameIndex: false); // [UPDATED]
+    }
+
+    private void ExecuteSwap(int targetIndex, bool allowSameIndex) // [ADDED]
+    {
+        if (teamCharacters == null || teamCharacters.Length == 0) return;
+        if (targetIndex < 0 || targetIndex >= teamCharacters.Length) return;
+        if ((!allowSameIndex && targetIndex == activeIndex) || teamCharacters[targetIndex] == null) return;
 
         Debug.Log($"Swapping from Character Index {activeIndex} to {targetIndex}!");
 
@@ -89,7 +118,7 @@ public class CharacterSwapManager : MonoBehaviour
 
         // 4. Perform the mechanical GameObject flip swap states
         if (currentCharacter != null) currentCharacter.SetActive(false);
-        
+
         targetCharacter.transform.localPosition = position;
         targetCharacter.transform.localRotation = rotation;
         targetCharacter.SetActive(true);

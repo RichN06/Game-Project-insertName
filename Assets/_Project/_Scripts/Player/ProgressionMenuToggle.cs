@@ -13,6 +13,7 @@ public class ProgressionMenuToggle : MonoBehaviour
 
     [Header("Game Over")]
     [SerializeField] private GameObject gameOverPanel;
+    [SerializeField] private GameOverScreen gameOverScreen; // [ADDED] Assign GameOverScreen component (or auto-fetch below)
 
     [Header("Hotkeys")]
     [SerializeField] private Key curioKey = Key.C;
@@ -76,6 +77,17 @@ public class ProgressionMenuToggle : MonoBehaviour
         SetCuriosOpen(false);
         SetNexusOpen(false);
         SetGameOverOpen(true);
+
+        if (gameOverScreen == null && gameOverPanel != null) // [ADDED]
+        {
+            gameOverScreen = gameOverPanel.GetComponent<GameOverScreen>(); // [ADDED]
+        }
+
+        if (gameOverScreen != null) // [ADDED]
+        {
+            gameOverScreen.Show(); // [ADDED]
+        }
+
         RefreshState(force: true);
     }
 

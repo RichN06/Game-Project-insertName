@@ -40,6 +40,38 @@ public class GameOverScreen : UIScreen
         startTime = Time.time;
     }
 
+    public void TriggerLossImmediate()
+    {
+        if (triggered) return;
+        triggered = true;
+
+        if (!gameObject.activeSelf)
+        {
+            gameObject.SetActive(true);
+        }
+
+        if (titleText != null)
+        {
+            titleText.text = loseTitle;
+            titleText.color = loseColor;
+        }
+        if (subtitleText != null) subtitleText.text = loseSubtitle;
+        if (rewardsPanel != null) rewardsPanel.SetActive(false);
+
+        if (timeText != null)
+        {
+            float t = Mathf.Max(0f, Time.time - startTime);
+            int minutes = Mathf.FloorToInt(t / 60f);
+            int seconds = Mathf.FloorToInt(t % 60f);
+            timeText.text = $"Time survived: {minutes:00}:{seconds:00}";
+        }
+
+        Time.timeScale = 0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        Show();
+    }
+
     private void HandleGameOver(bool playerWon)
     {
         if (triggered) return;      //only the first game over counts
