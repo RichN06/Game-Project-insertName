@@ -25963,6 +25963,10 @@ PrefabInstance:
       propertyPath: m_ActiveFontFeatures.Array.size
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8886526421416631989, guid: 204b8995103f52c478aab4831e39f2f1, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 861.2
+      objectReference: {fileID: 0}
     - target: {fileID: 9005604910108535582, guid: 204b8995103f52c478aab4831e39f2f1, type: 3}
       propertyPath: m_fontAsset
       value: 
@@ -87641,7 +87645,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4125670952679931905, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
       propertyPath: m_ApplyRootMotion
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8469312982204665400, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
       propertyPath: m_LocalPosition.x
@@ -87702,6 +87706,10 @@ PrefabInstance:
     - target: {fileID: 9134104768327292034, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
       propertyPath: m_Name
       value: SwordShieldGirl_FullBody
+      objectReference: {fileID: 0}
+    - target: {fileID: 9134104768327292034, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9134104768327292034, guid: 2f1c03c90cfeb2d40ac630148e77af34, type: 3}
       propertyPath: m_TagString
@@ -110497,6 +110505,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1478106335}
+  - component: {fileID: 1478106336}
   m_Layer: 0
   m_Name: Char1
   m_TagString: Untagged
@@ -110520,6 +110529,31 @@ Transform:
   - {fileID: 1165614221}
   m_Father: {fileID: 296687215}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1478106336
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1478106334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e52f976163449c04388375367cb7bda3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAbilities
+  kit: 0
+  data: {fileID: 11400000, guid: f3b708e5af2323e47aea244312a6758d, type: 2}
+  partySlot: 0
+  skillDamage: 60
+  ultimateDamage: 150
+  energyPerNormalHit: 3
+  energyPerSkill: 15
+  blitzPartyEnergyPerHit: 4
+  skillVFX: {fileID: 0}
+  ultimateVFX: {fileID: 0}
+  projectileVFX: {fileID: 0}
+  fieldVFX: {fileID: 0}
+  buffVFX: {fileID: 0}
 --- !u!1001 &1478629566
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -143051,7 +143085,7 @@ MonoBehaviour:
   totalStatsText: {fileID: 570003383}
   closeButton: {fileID: 0}
   populateStarterTestCurios: 1
-  starterCurioCount: 0
+  starterCurioCount: 6
 --- !u!1001 &1935177007
 PrefabInstance:
   m_ObjectHideFlags: 0
