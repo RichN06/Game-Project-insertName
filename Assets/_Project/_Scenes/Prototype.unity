@@ -63000,17 +63000,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CounterCombatController
   perfectDodgeWindow: 0.22
-  parryWindow: 0.2
   counterattackWindowDuration: 1.6
-  foresightWindow: 0.35
-  regularBlockDamageMultiplier: 0.35
-  parryBaseStunBuildup: 32
-  yellowFlashParryStunMultiplier: 1.75
-  nonBossParryStaggerDuration: 0.65
   counterattackDamageMultiplier: 1.6
-  enableForesightSlowMo: 1
-  foresightTimeScale: 0.35
-  foresightSlowRealDuration: 0.75
 --- !u!114 &837129362
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -63399,7 +63390,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 850daf8c091eb0d42a8752ff0ee091c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HealthSystem
-  maxHealth: 10
+  maxHealth: 100
   progressionMenuToggle: {fileID: 1994664083}
 --- !u!114 &837129372
 MonoBehaviour:
